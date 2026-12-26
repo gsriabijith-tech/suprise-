@@ -38,7 +38,7 @@ button:disabled{cursor:not-allowed}
 ::selection{background:#f7b6cf;color:#3d0b2a}
 
 /* Persistent preview controls from the reference */
-.preview-bar{position:fixed;z-index:120;top:0;left:0;right:0;display:flex;align-items:center;justify-content:space-between;padding:calc(16px + env(safe-area-inset-top)) 16px 0;pointer-events:none}
+.preview-bar{position:fixed;z-index:120;top:0;left:0;right:0;display:flex;align-items:center;justify-content:flex-end;padding:calc(16px + env(safe-area-inset-top)) 16px 0;pointer-events:none}
 .preview-bar>*{pointer-events:auto}
 .preview-bar[hidden]{display:none}
 .back-pill{min-height:48px;padding:0 22px;border-radius:999px;background:#fffdf9;color:#2b1822;font-family:var(--font-round);font-weight:600;font-size:17px;letter-spacing:.2px;box-shadow:0 6px 18px rgba(35,8,25,.13);display:flex;align-items:center;gap:7px;transition:transform .2s ease,box-shadow .2s ease}
@@ -407,11 +407,8 @@ button:disabled{cursor:not-allowed}
 <canvas id="fx" aria-hidden="true"></canvas>
 <div id="rose-wipe" aria-hidden="true"></div>
 <header class="preview-bar" id="preview-bar">
-  <button id="back-btn" class="back-pill" type="button" aria-label="Go back"><span aria-hidden="true">←</span> Back</button>
-  <button id="preview-pill" class="preview-pill" type="button" title="Switch to recipient view">PREVIEW</button>
   <button id="sound-btn" class="sound-btn" type="button" aria-label="Mute sound" aria-pressed="true"></button>
 </header>
-<button id="clean-chip" class="clean-chip" type="button" hidden>Show preview controls</button>
 <main id="stage-root" class="stage-root"></main>
 <div id="modal-root"></div>
 <div id="toast" role="status" aria-live="polite"></div>
@@ -543,14 +540,6 @@ const AudioFX = {
   },
   syncAmbient() {
     if (this.timer) { clearInterval(this.timer); this.timer = null; }
-    if (!state.soundOn || !this.ctx) return;
-    this.timer = setInterval(() => {
-      if (!state.soundOn || document.hidden || VoicePlayer.playing) return;
-      const f = this.notes[this.step % this.notes.length];
-      this.tone(f, 1.15, 'sine', .026);
-      if (this.step % 4 === 0) this.tone(f / 2, 1.7, 'triangle', .016);
-      this.step++;
-    }, 520);
   },
   chime() { this.unlock(); [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => this.tone(f, .8, 'sine', .07, i * .085)); },
   pop() { this.unlock(); this.tone(420, .13, 'sine', .07, 0, 820); },
@@ -688,61 +677,6 @@ function openModal(innerHTML, onMount) {
   bd.addEventListener('click', e => { if (e.target === bd) closeModal(); });
   root.querySelector('.modal-close').focus();
   if (onMount) onMount(root.querySelector('.modal-card'));
-}
-
-function openOverview() {
-  const chips = [
-    ['🎀 The gift', 0], ['🏹 The arrow', 3], ['🚪 The door', 5], ['🧵 The sewing room', 6], ['💌 The post room', 7],
-    ['✉️ The letter', 8], ['🤞 The promises', 10], ['💐 The flower room', 11], ['🎁 Something to keep', 12]
-  ];
-  openModal(`
-    <div class="step-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
-    <p class="step-kicker">STEP 7 · HAVE A LOOK</p>
-    <h3 class="step-title">It’s <span>ready.</span></h3>
-    <p style="margin:0 auto;max-width:380px">Try it yourself first. This is exactly what <span data-recipient>${CONFIG.recipient}</span> will see.</p>
-    <div class="summary-box">
-      <svg class="bunting-mini" viewBox="0 0 360 34" preserveAspectRatio="none" aria-hidden="true"><path d="M10 18 Q180 4 350 18" stroke="#d9b73c" stroke-width="4" fill="none"/><path d="M10 22 Q180 10 350 22" stroke="#d93564" stroke-width="4" fill="none"/><circle cx="28" cy="19" r="10" fill="#f3b23e"/><circle cx="74" cy="24" r="10" fill="#f2487a"/><circle cx="118" cy="25" r="10" fill="#a91e62"/><circle cx="162" cy="24" r="10" fill="#e73e79"/><circle cx="208" cy="22" r="10" fill="#ff6a94"/><circle cx="252" cy="19" r="10" fill="#6b42d6"/><circle cx="296" cy="18" r="10" fill="#c62b87"/></svg>
-      <h4>For <span data-recipient>${CONFIG.recipient}</span></h4>
-      <p class="from">from <span data-sender>${CONFIG.sender}</span> — ${CONFIG.tagline}</p>
-      <div class="chip-grid">${chips.map(([label, idx]) => `<button type="button" class="chip-link" data-jump="${idx}">${label}</button>`).join('')}</div>
-    </div>
-    <div class="meta-pills"><span>🎂 ${CONFIG.occasionLabel}</span><span>🔥 Still butterflies</span></div>
-    <div class="meta-pills" style="font-size:13px"><span>📅 together since ${CONFIG.togetherSince}</span></div>
-    <div class="chip-grid" style="margin:12px 0 20px"><span class="chip-static">📝 5 notes</span><span class="chip-static">🖼 1 photo</span><span class="chip-static">🎤 your voice</span><span class="chip-static">💓 a line in the heart</span><span class="chip-static">✉️ a sealed love letter</span><span class="chip-static">🤙 5 promises</span></div>
-    <button type="button" id="walk-again" class="btn-pink" style="width:100%">👀 Walk through it again</button>
-  `, card => {
-    card.querySelectorAll('[data-jump]').forEach(b => b.addEventListener('click', () => {
-      const idx = Number(b.dataset.jump); closeModal(); navigate(idx, true);
-    }));
-    card.querySelector('#walk-again').addEventListener('click', () => { closeModal(); state.stack = []; navigate(0, false); });
-  });
-}
-
-function openShareModal() {
-  const pageUrl = location.protocol.startsWith('http') ? location.href : '';
-  openModal(`
-    <h3>Send it to <span data-recipient>${CONFIG.recipient}</span> 💌</h3>
-    <p>${pageUrl ? 'Copy this page’s link and send it straight to ' + CONFIG.recipient + '.' : 'Once you upload this file to GitHub Pages, open your live GitHub URL here to copy its shareable link. You can also paste that URL below.'}</p>
-    <div class="share-input-row"><input id="share-url" class="share-input" type="url" aria-label="Share link" value="${pageUrl || 'https://your-username.github.io/your-repo/'}" readonly></div>
-    <div class="modal-actions">
-      <button type="button" id="copy-link" class="btn-pink">Copy link</button>
-      <button type="button" id="native-share" class="btn-white">Share…</button>
-    </div>
-  `, card => {
-    const input = card.querySelector('#share-url');
-    const doCopy = async () => {
-      const val = input.value.trim();
-      try { await navigator.clipboard.writeText(val); }
-      catch (_) { input.select(); document.execCommand('copy'); }
-      toast('Link copied — ready to send 💌');
-      FX.hearts(window.innerWidth / 2, window.innerHeight / 2, 16);
-    };
-    card.querySelector('#copy-link').addEventListener('click', doCopy);
-    card.querySelector('#native-share').addEventListener('click', async () => {
-      if (navigator.share) { try { await navigator.share({ title: `For ${CONFIG.recipient}`, text: `Something special for ${CONFIG.recipient} ♥`, url: input.value.trim() }); } catch (_) {} }
-      else doCopy();
-    });
-  });
 }
 
 /* ---------------- Voice note player state ---------------- */
@@ -1666,7 +1600,6 @@ function renderFinale() {
         <div style="width:52px;margin:0 auto">${heartSVG('#e72d6b')}</div>
         <div class="keepsake-foot">made by hand, for one person</div>
       </div></div>
-      <p class="finale-note">That is the whole thing — end to end, exactly as <span data-recipient>${esc(CONFIG.recipient)}</span> will get it.</p>
       <button type="button" id="watch-again" class="watch-again finale-watch">Watch it again ↺</button>
       <div>${progressDots(9)}</div>
     </div>
@@ -1708,23 +1641,6 @@ function navigate(index, push = true) {
   window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
 }
 
-document.getElementById('back-btn').addEventListener('click', () => {
-  if (document.querySelector('.modal-backdrop')) { closeModal(); return; }
-  if (state.stage === 0) { openOverview(); return; }
-  const prev = state.stack.length ? state.stack.pop() : state.stage - 1;
-  AudioFX.pop(); navigate(prev, false);
-});
-document.getElementById('preview-pill').addEventListener('click', () => {
-  state.clean = true;
-  document.getElementById('preview-bar').hidden = true;
-  document.getElementById('clean-chip').hidden = false;
-  toast('Recipient view — use bottom button to restore controls');
-});
-document.getElementById('clean-chip').addEventListener('click', () => {
-  state.clean = false;
-  document.getElementById('preview-bar').hidden = false;
-  document.getElementById('clean-chip').hidden = true;
-});
 document.getElementById('sound-btn').innerHTML = speakerSVG(true);
 document.getElementById('sound-btn').addEventListener('click', e => toggleSound(e.currentTarget));
 
